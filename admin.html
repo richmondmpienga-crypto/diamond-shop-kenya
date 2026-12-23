@@ -292,11 +292,51 @@ footer {
 </main>
 
 
-<script>
-  async function adminLogin() {
-    const password = prompt("Enter Diamond Shop Kenya admin password:");
+<dialog id="loginDialog" style="border:1px solid #d4af37;border-radius:16px;background:#151515;color:white;padding:30px;width:340px;max-width:85vw;box-sizing:border-box;">
+  <h2 style="color:#d4af37;text-align:center;">
+    DIAMOND SHOP KENYA
+  </h2>
 
-    if (!password) return;
+  <p style="text-align:center;">Admin Portal</p>
+
+  <form id="loginForm">
+    <label for="adminPassword">Admin Password</label>
+
+    <input
+      id="adminPassword"
+      type="password"
+      autocomplete="current-password"
+      placeholder="Enter your password"
+      required
+      style="width:100%;padding:12px;margin:12px 0;border-radius:8px;border:1px solid #555;box-sizing:border-box;"
+    >
+
+    <button
+      id="loginButton"
+      type="submit"
+      style="width:100%;padding:13px;background:#d4af37;color:black;border:0;border-radius:8px;font-weight:bold;cursor:pointer;"
+    >
+      Secure Login
+    </button>
+
+    <p id="loginMessage" role="status" style="color:#ff7777;text-align:center;"></p>
+  </form>
+</dialog>
+
+<script>
+  function adminLogin() {
+    document.getElementById("loginDialog").showModal();
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const field = document.getElementById("adminPassword");
+    const message = document.getElementById("loginMessage");
+    const button = document.getElementById("loginButton");
+
+    button.disabled = true;
+    message.textContent = "Verifying password...";
 
     try {
       const response = await fetch("/api/admin/login", {
@@ -305,20 +345,25 @@ footer {
           "Content-Type": "application/json"
         },
         credentials: "same-origin",
-        body: JSON.stringify({ password })
+        body: JSON.stringify({
+          password: field.value
+        })
       });
 
       if (!response.ok) {
-        alert("Login failed. Check your password.");
+        message.textContent = "Login failed. Please try again.";
         return;
       }
 
-      alert("Login successful.");
+      field.value = "";
       window.location.reload();
+
     } catch (error) {
-      alert("Unable to connect to the login server.");
+      message.textContent = "Unable to connect. Try again.";
+    } finally {
+      button.disabled = false;
     }
-  }
+  });
 </script>
 </body>
 </html>
