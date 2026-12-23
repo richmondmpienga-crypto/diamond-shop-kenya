@@ -55,6 +55,30 @@ export default {
 
     try {
 
+      if (
+  /^\/admin(?:\.html)?\/?$/i.test(
+    decodeURIComponent(url.pathname)
+  )
+) {
+  const authenticated =
+    await verifyAdminSession(request, env);
+
+  if (!authenticated) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        "Location": "/login.html",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+
+  const response = await env.ASSETS.fetch(request);
+  const secured = new Response(response.body, response);
+  secured.headers.set("Cache-Control", "no-store");
+  return secured;
+}
+
             if (
         url.pathname.startsWith("/api/admin/") &&
         url.pathname !== "/api/admin/login"
