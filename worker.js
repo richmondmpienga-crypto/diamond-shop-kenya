@@ -1,3 +1,46 @@
+async function verifyAdminSession(request, env) {
+  if (!env.ADMIN_SESSION_SECRET) return false;
+
+  const cookie = request.headers.get("Cookie") || "";
+
+  const match = cookie.match(
+    /(?:^|;\s*)__Host-admin_session=([^;]+)/
+  );
+
+  if (!match) return false;
+
+  const parts = match[1].split(".");
+
+  if (
+    parts.length !== 3 ||
+    !/^\d+$/.test(parts[0]) ||
+    !/^[a-f0-9]{64}$/.test(parts[2]) ||
+    Number(parts[0]) <= Math.floor(Date.now() / 1000)
+  ) {
+    return false;
+  }
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(env.ADMIN_SESSION_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  const signature = Uint8Array.from(
+    parts[2].match(/.{2}/g),
+    hex => parseInt(hex, 16)
+  );
+
+  return crypto.subtle.verify(
+    "HMAC",
+    key,
+    signature,
+    new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
+  );
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -11,6 +54,20 @@ export default {
       });
 
     try {
+
+            if (
+        url.pathname.startsWith("/api/admin/") &&
+        url.pathname !== "/api/admin/login"
+      ) {
+        const authenticated = await verifyAdminSession(request, env);
+
+        if (!authenticated) {
+          return json({
+            authenticated: false,
+            error: "Unauthorized"
+          }, 401);
+        }
+      }
       if (url.pathname === "/api/health") {
         if (!env.DB) {
           return json({
