@@ -82,11 +82,87 @@ export default {
         if (difference !== 0) {
           return json({ error: "Invalid credentials" }, 401);
         }
+const expires = Math.floor(Date.now() / 1000) + 28800;
 
-        return json({ message: "Password verified" });
+const token = `${expires}.${crypto.randomUUID()}`;
+
+const key = await crypto.subtle.importKey(
+  "raw",
+  new TextEncoder().encode(env.ADMIN_SESSION_SECRET),
+  { name: "HMAC", hash: "SHA-256" },
+  false,
+  ["sign"]
+);
+
+const signature = await crypto.subtle.sign(
+  "HMAC",
+  key,
+  new TextEncoder().encode(token)
+);
+
+const signed = Array.from(new Uint8Array(signature))
+  .map(b => b.toString(16).padStart(2, "0"))
+  .join("");
+
+return Response.json(
+  { message: "Login successful" },
+  {
+    headers: {
+      "Cache-Control": "no-store",
+      "Set-Cookie": `__Host-admin_session=${token}.${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`
+    }
+  }
+);
       }
 
+if (url.pathname === "/api/admin/session") {
+  const cookie = request.headers.get("Cookie") || "";
 
+  const match = cookie.match(
+    /(?:^|;\s*)__Host-admin_session=([^;]+)/
+  );
+
+  if (!match || !env.ADMIN_SESSION_SECRET) {
+    return json({ authenticated: false }, 401);
+  }
+
+  const parts = match[1].split(".");
+
+  if (
+    parts.length !== 3 ||
+    !/^\d+$/.test(parts[0]) ||
+    !/^[a-f0-9]{64}$/.test(parts[2]) ||
+    Number(parts[0]) <= Math.floor(Date.now() / 1000)
+  ) {
+    return json({ authenticated: false }, 401);
+  }
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(env.ADMIN_SESSION_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  const signature = Uint8Array.from(
+    parts[2].match(/.{2}/g),
+    hex => parseInt(hex, 16)
+  );
+
+  const valid = await crypto.subtle.verify(
+    "HMAC",
+    key,
+    signature,
+    new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
+  );
+
+  return json(
+    { authenticated: valid },
+    valid ? 200 : 401
+  );
+}      
+      
       if (url.pathname.startsWith("/api/")) {
         return json({
           error: "Endpoint not found"
