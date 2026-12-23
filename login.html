@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login | Diamond Shop Kenya</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101010;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: #191919;
+  border: 1px solid #d4af37;
+  border-radius: 18px;
+  padding: 35px;
+  box-shadow: 0 15px 50px #0008;
+}
+
+.logo {
+  text-align: center;
+  color: #d4af37;
+  font-size: 45px;
+}
+
+h1 {
+  color: #d4af37;
+  text-align: center;
+  font-size: 23px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #cccccc;
+  margin-bottom: 30px;
+}
+
+label {
+  display: block;
+  margin-bottom: 10px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 18px;
+  background: #d4af37;
+  color: #111111;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#message {
+  text-align: center;
+  color: #ff7777;
+  margin-top: 18px;
+}
+
+footer {
+  text-align: center;
+  color: #999999;
+  font-size: 12px;
+  margin-top: 30px;
+  line-height: 1.8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+  <div class="logo">◆</div>
+
+  <h1>DIAMOND SHOP KENYA</h1>
+
+  <p class="subtitle">Administration Portal</p>
+
+  <form id="loginForm">
+
+    <label for="password">Admin Password</label>
+
+    <input
+      type="password"
+      id="password"
+      placeholder="Enter your password"
+      autocomplete="current-password"
+      required
+    >
+
+    <button type="submit" id="loginButton">
+      Secure Login
+    </button>
+
+    <p id="message" role="status"></p>
+
+  </form>
+
+  <footer>
+    Authorized personnel only
+    <br>
+    © 2026 Diamond Shop Kenya
+  </footer>
+
+</div>
+
+<script>
+const form = document.getElementById("loginForm");
+const field = document.getElementById("password");
+const button = document.getElementById("loginButton");
+const message = document.getElementById("message");
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  button.disabled = true;
+  message.textContent = "Verifying password...";
+
+  try {
+    const response = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        password: field.value
+      })
+    });
+
+    if (!response.ok) {
+      message.textContent = "Login failed. Please try again.";
+      return;
+    }
+
+    field.value = "";
+    window.location.replace("/admin.html");
+
+  } catch (error) {
+    message.textContent = "Connection failed. Please try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
